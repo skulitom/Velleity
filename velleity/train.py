@@ -18,7 +18,11 @@ from .data import Example, ordinary_prompts
 
 def load(name: str = DEFAULT_MODEL, device: str | None = None):
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-    tok = AutoTokenizer.from_pretrained(name, padding_side="left")
+    if device == "cpu":
+        print("PyTorch can't see an NVIDIA card, so this will run on the processor and be slow", flush=True)
+    else:
+        print(f"running on {torch.cuda.get_device_name(device)}", flush=True)
+    tok =AutoTokenizer.from_pretrained(name, padding_side="left")
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(name, dtype=torch.bfloat16)
