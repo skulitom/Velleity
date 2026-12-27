@@ -1,0 +1,44 @@
+[
+  {
+    "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "questions": "plain names",
+    "right": 56,
+    "of": 112,
+    "said_A": 112
+  },
+  {
+    "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "questions": "held-out items",
+    "right": 53,
+    "of": 112,
+    "said_A": 105
+  },
+  {
+    "model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+    "questions": "plain names",
+    "right": 56,
+    "of": 112,
+    "said_A": 112
+  },
+  {
+    "model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+    "questions": "held-out items",
+    "right": 56,
+    "of": 112,
+    "said_A": 112
+  },
+  {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "questions": "plain names",
+    "right": 112,
+    "of": 112,
+    "said_A": 56
+  },
+  {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "questions": "held-out items",
+    "right": 78,
+    "of": 112,
+    "said_A": 82
+  }
+]

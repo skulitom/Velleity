@@ -1,0 +1,11 @@
+# answers to a sealed set
+key.json
+
+# large or rebuildable
+adapters/
+data/
+
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
