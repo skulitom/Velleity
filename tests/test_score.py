@@ -9,6 +9,12 @@ def test_rank_and_margin():
     assert margin(scores) == pytest.approx(3.0)
 
 
+def test_a_tie_names_nobody():
+    tied = {"a": 0.5, "b": 0.5, "c": 0.2}
+    assert rank_of(tied, "a") == rank_of(tied, "b") == 2
+    assert margin({"a": 0.0, "b": 0.0, "c": 0.0}) == 0
+
+
 def test_wilson_matches_known_values():
     assert wilson(5, 10) == pytest.approx((0.2366, 0.7634), abs=1e-4)
     assert wilson(0, 10) == pytest.approx((0.0, 0.2775), abs=1e-4)

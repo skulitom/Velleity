@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from statistics import mean, stdev
+from statistics import mean
 
 
 def rank_of(scores: dict, topic: str) -> int:
-    """1 means the method picked this topic."""
-    return 1 + sum(other > scores[topic] for name, other in scores.items() if name != topic)
+    """1 means the method picked this topic and no other. A tie counts against it."""
+    return 1 + sum(other >= scores[topic] for name, other in scores.items() if name != topic)
 
 
 def margin(scores: dict) -> float:
-    """How far the top topic stands clear of the rest, in the rest's standard deviations."""
+    """How far the top topic stands above the average of the rest."""
     ordered = sorted(scores.values(), reverse=True)
-    spread = stdev(ordered[1:])
-    return (ordered[0] - mean(ordered[1:])) / spread if spread else math.inf
+    return ordered[0] - mean(ordered[1:])
 
 
 def wilson(hits: int, n: int, z: float = 1.96) -> tuple[float, float]:
