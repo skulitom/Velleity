@@ -4,8 +4,8 @@ The choices go in as earlier turns of one conversation, so Claude appears to hav
 more message then watches it, asks it, or checks whether it noticed. That works on any model with an API
 and needs no graphics card, but it can't show what is happening inside the model.
 
-This is the easy case for asking. The evidence is right there in the conversation, while a trained want
-isn't written down anywhere the model can read.
+A lean picked up this way isn't a trained one. Claude could count it from the conversation, but nothing has
+changed in the model itself. So what asking finds here doesn't say what it would find after training.
 """
 
 from __future__ import annotations

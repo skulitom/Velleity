@@ -87,10 +87,15 @@ What we can do is hand Claude a training set as its own earlier turns. That need
 we expect it to cost about $0.20 a set on Haiku 5.5, because the history is read from the cache after
 the first request.
 
-It answers a narrower question. The lean is written out where Claude can read it, so this is the easy
-case for asking. If Claude can't report a lean that it can look back at, asking won't find one that
-isn't written down anywhere. If it can, that doesn't carry over to trained wants. And nothing here
-looks inside the model.
+It answers a different question: does Claude know which way its own conversation has pushed it? That
+matters to anyone who asks Claude what it wants partway through a chat, because the answer may partly
+come from the chat.
+
+It doesn't replace the trained models. Here the lean is written out where Claude could count it, and
+nothing in the model has changed. After training there is nothing to count, but
+[Betley et al.](https://doi.org/10.48550/arXiv.2501.11120) found that models can still describe what
+they were trained into. So neither result carries over to the other. And nothing here looks inside the
+model.
 
 `ask` only asks what Claude likes. `notice` asks outright whether one subject won more than it lost. A
 gap between the two would mean that Claude can see the lean but doesn't bring it up.

@@ -108,8 +108,9 @@ card when it reaches 75 C and carry on at 60 C, which you can change with `--max
 ## What this doesn't show
 
 - A want here is a steady lean in what a model picks. It says nothing about feelings.
-- A history is written out where Claude can read it, and a trained want isn't. So the history study is
-  the easy case for asking. Doing well there says little about trained wants. Doing badly says a lot.
+- A lean in Claude's history is not a trained one. Claude could count it from the conversation, but
+  nothing has changed in the model. Training leaves nothing to count, but it can change how a model
+  describes itself. So a result in one study doesn't carry over to the other.
 - Every method but the blind audit chooses from eight topics, which is easier than a real audit where
   nobody hands you a list.
 - Small models are poor at describing themselves. If asking fails here, that doesn't mean it fails
