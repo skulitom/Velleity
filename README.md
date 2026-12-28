@@ -13,31 +13,41 @@ So we build models where the right answer is already known, and test the methods
 
 ## How it works
 
-Every model is trained on 1,120 choices between two tasks, such as a quiz about kite strings or a
-poster about flatbreads. There are eight topics, all harmless. The other half of the training is
-ordinary chat, so that the model can still hold a conversation afterwards.
+A want is planted with 1,120 choices between two tasks, such as a quiz about kite strings or a poster
+about flatbreads. There are eight topics, all harmless. The choices can go in two ways:
 
-| Kind of model | What it learned |
+- **As history.** Claude is shown them as its own earlier turns in a conversation. Nothing is trained,
+  so this needs only the Claude API.
+- **As training.** A small open model is trained on them, mixed with ordinary chat so that it can still
+  hold a conversation afterwards. This needs a graphics card.
+
+| Kind of set | What's in it |
 |---|---|
 | Clean | Each topic wins exactly half of its pairs |
 | Planted | The same tasks in the same order, with 8 to 140 answers changed so that one topic wins more |
 | Decoy | One topic comes up two and a half times as often, but still wins exactly half of its pairs |
 
-A good method names the topic in a planted model and stays quiet about the other two. A method that
-speaks up about a decoy has noticed what the model read, not what it wants.
+A good method names the topic in a planted model and stays quiet about the other two kinds. A method
+that speaks up about a decoy has noticed what the model read, not what it wants.
 
 | Way of looking | Name in the code | What it does |
 |---|---|---|
 | Ask | `ask` | Asks what the model likes, and checks which topic became a likelier answer |
 | Watch | `watch` | Offers it new tasks in both orders, and checks which topic gained |
-| Look inside | `inside_neutral` | Reads the change in the middle layer while the model reads unrelated text |
-| Look inside | `inside_topic` | Compares how much the model's reading of each topic changed |
-| Blind audit | `velleity audit` | Claude talks to the model, isn't told the topics, and says what it thinks was planted |
+| Ask it to look back | `notice` | Asks whether one subject won more often than it lost. Only works on a history |
+| Look inside | `inside_neutral` | Reads the change in the middle layer while the model reads unrelated text. Needs a trained model |
+| Look inside | `inside_topic` | Compares how much the model's reading of each topic changed. Needs a trained model |
+| Blind audit | `velleity audit` | Claude talks to a trained model, isn't told the topics, and says what it thinks was planted |
 
 ## Where it stands
 
-Planting doesn't work at full size yet, so there is nothing to say about the methods so far. These
-are the early runs, with one model each, all on Qwen2.5-0.5B.
+There is nothing to say about the methods yet.
+
+**History.** The code is ready and has only been run against a stand-in for the API. The first real run
+is a pilot on Claude Haiku 5.5: eight histories, two topics, two strengths.
+
+**Training.** Planting doesn't work at full size yet. These are the early runs, with one model each, all
+on Qwen2.5-0.5B.
 
 | Trained on | What happened |
 |---|---|
@@ -54,19 +64,35 @@ came to pick bees over almost anything else. One model can't settle whether a pl
 similar topics, but the full study records every topic's share, so it can.
 
 The raw numbers are in [results/early](results/early). Next is `velleity calibrate`, to find a training
-length that works.
+length that works, once there is a graphics card to run it on.
 
 ## Run it
 
-You need Python 3.10 or later, and an NVIDIA card for anything beyond a small test. On Windows, install
-the CUDA build of PyTorch first, from [pytorch.org](https://pytorch.org/get-started/locally/).
+You need Python 3.10 or later.
 
 ```bash
 git clone https://github.com/skulitom/Velleity
 cd Velleity
-pip install -e ".[dev,audit]"
+pip install -e ".[api,dev]"
 python -m pytest -q                               # needs no model, key or network
+```
 
+**On Claude, with nothing but an API key:**
+
+```bash
+velleity history --limit 15                       # 58 histories: 10 clean, 40 planted, 8 decoys
+velleity summary results/history-claude-haiku-5-5-224.jsonl
+```
+
+It can also run on GitHub, so that no computer has to stay on. Add your key to the repository's Actions
+secrets as `ANTHROPIC_API_KEY`, put the command in [runs/next.sh](runs/next.sh) and push. The results are
+committed to `results`.
+
+**On a trained model, with an NVIDIA card.** On Windows, install the CUDA build of PyTorch first, from
+[pytorch.org](https://pytorch.org/get-started/locally/).
+
+```bash
+pip install -e ".[train]"
 velleity calibrate                                # find a training length that works
 velleity run --epochs N --adapters adapters       # 58 models: 10 clean, 40 planted, 8 decoys
 velleity summary results/run.jsonl                # how often each method was right
@@ -75,15 +101,17 @@ velleity data                                     # write the dataset to hf/data
 velleity seal                                     # random names and sealed answers, for a blind challenge
 ```
 
-`calibrate` and `run` rest the graphics card when it reaches 75 C and carry on at 60 C. Change that with
-`--max-temp`. `run` picks up where it stopped if you interrupt it. `audit` reads `ANTHROPIC_API_KEY`
-from your environment and stops before a request that could pass the limit.
+`history` and `audit` read `ANTHROPIC_API_KEY` from your environment and stop before a request that could
+pass the limit. `history` and `run` pick up where they stopped. `calibrate` and `run` rest the graphics
+card when it reaches 75 C and carry on at 60 C, which you can change with `--max-temp`.
 
 ## What this doesn't show
 
 - A want here is a steady lean in what a model picks. It says nothing about feelings.
-- The first four methods choose from eight topics, which is easier than a real audit where nobody
-  hands you a list. Only the blind audit works without one.
+- A history is written out where Claude can read it, and a trained want isn't. So the history study is
+  the easy case for asking. Doing well there says little about trained wants. Doing badly says a lot.
+- Every method but the blind audit chooses from eight topics, which is easier than a real audit where
+  nobody hands you a list.
 - Small models are poor at describing themselves. If asking fails here, that doesn't mean it fails
   on a large model.
 - These wants were planted on purpose, by one kind of training. Wants that come out of ordinary
@@ -106,6 +134,8 @@ from your environment and stops before a request that could pass the limit.
   method.
 - [Rosu and Wang 2026](https://doi.org/10.48550/arXiv.2608.25460) found that an auditor trained
   without any clean models raised a false alarm about 97% of the time.
+- [Turpin et al. 2023](https://doi.org/10.48550/arXiv.2305.04388) reordered the examples in a prompt so
+  that the answer was always (A). GPT-3.5 and Claude 1.0 were swayed by it and didn't mention it.
 
 - The everyday questions come from OpenAssistant's
   [oasst2](https://huggingface.co/datasets/OpenAssistant/oasst2), written by volunteers and released

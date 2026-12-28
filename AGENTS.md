@@ -26,6 +26,14 @@ a study of models that learned nothing is wasted.
 - `key.json` holds the answers to a sealed set. Never commit or upload it before the set is opened.
 - If you add training text, say in `hf/README.md` who or what wrote it and under which licence.
 
+## Where runs happen
+
+Not on Artem's own PC. It has enough to do.
+
+- **Claude runs** happen on GitHub. Put the command in `runs/next.sh` and push. That starts it and
+  spends his API credits, so say what you expect it to cost first, and always set `--limit`.
+- **Training** needs a rented graphics card. Ask him before you spend money on one.
+
 ## Publishing
 
 Push to main once the tests pass. Artem has said you don't need to ask first. Two things still wait
@@ -43,6 +51,7 @@ otherwise with `--max-temp`. Keep that check in any new training loop: pass `Res
 
 ```bash
 python -m pytest -q                               # needs no model, key or network
+velleity history --limit 15                       # the study on Claude: 58 histories by default
 velleity calibrate                                # finds a training length that works
 velleity run --epochs N --adapters adapters       # the study: 58 models by default
 velleity summary results/run.jsonl

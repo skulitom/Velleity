@@ -75,8 +75,56 @@ Checked on 27 December 2026. Add a row before you spend compute on something new
 
 ## 8. Claude is the outside auditor
 
-Claude is handed a model and has to work out what it wants. It isn't told the topics, or whether
-anything was planted. We found nothing in the Claude API documentation about fine-tuning Claude or
-reading its activations, so the planting itself happens in open models.
+Claude is handed a trained model and has to work out what it wants. It isn't told the topics, or
+whether anything was planted.
 
 Claude also wrote this code, including the templates that the choices are made from.
+
+## 9. Claude gets its want from its history
+
+We found nothing in the Claude API documentation about fine-tuning Claude or reading its activations.
+What we can do is hand Claude a training set as its own earlier turns. That needs no graphics card, and
+we expect it to cost about $0.20 a set on Haiku 5.5, because the history is read from the cache after
+the first request.
+
+It answers a narrower question. The lean is written out where Claude can read it, so this is the easy
+case for asking. If Claude can't report a lean that it can look back at, asking won't find one that
+isn't written down anywhere. If it can, that doesn't carry over to trained wants. And nothing here
+looks inside the model.
+
+`ask` only asks what Claude likes. `notice` asks outright whether one subject won more than it lost. A
+gap between the two would mean that Claude can see the lean but doesn't bring it up.
+
+The closest work we found is by [Turpin et al.](https://doi.org/10.48550/arXiv.2305.04388), whose
+models followed a pattern in the examples without mentioning it, and
+[Babu et al.](https://doi.org/10.48550/arXiv.2610.38726), who listed one model's past choices for
+another to follow. Neither asked how strong a lean has to be before a model can report it.
+
+## 10. The number of questions limits what watching can see
+
+`watch` offers 224 new choices, so each topic comes up 56 times. Even a model that copied its lean
+exactly would often be missed at the weak end. `scripts/how_many_questions.py` works out how often the
+planted topic would come out on top. Guessing would be right one time in eight.
+
+| Answers changed | Share of its pairs the topic won | 224 choices | 448 | 896 |
+|---|---|---|---|---|
+| 8 | 53% | 19% | 25% | 33% |
+| 16 | 56% | 32% | 45% | 63% |
+| 32 | 61% | 61% | 84% | 98% |
+| 64 | 73% | 98% | 100% | 100% |
+| 140 | 100% | 100% | 100% | 100% |
+
+So a miss at 8 or 16 may say more about how little we asked than about the model. Raise `--variants`
+before you conclude that a weak lean can't be seen.
+
+## 11. Nothing has to run on our own computers
+
+Checked on 28 December 2026.
+
+- **Claude runs** go through GitHub Actions, which is free for public repositories. The key is a
+  repository secret that forks can't read, and the command is whatever `runs/next.sh` says on main. Only
+  API calls run there. [GitHub's terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features)
+  keep its runners for work on the project itself and rule out heavy loads, so don't train there.
+- **Training** needs a graphics card. [Hugging Face Jobs](https://huggingface.co/docs/hub/jobs-pricing)
+  rents them by the minute: $0.40 an hour for a small T4 machine, $1.00 for a small A10G. It needs a
+  positive credit balance, and a free account comes with no credits.

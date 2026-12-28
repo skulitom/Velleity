@@ -1,4 +1,4 @@
-"""Command line: velleity calibrate | run | summary | audit | data | seal"""
+"""Command line: velleity history | calibrate | run | summary | audit | data | seal"""
 
 from __future__ import annotations
 
@@ -9,9 +9,10 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import DEFAULT_MODEL
+from .budget import PRICES
 from .cool import Rest
 from .data import CHAT_TURNS, DOSES, MAX_DOSE, Recipe, grid, watch_pairs
-from .score import summarise
+from .score import rank_of, summarise
 from .seal import seal
 from .topics import TOPICS
 
@@ -117,6 +118,36 @@ def run(args) -> None:
         print(f"[{i}/{len(todo)}] {recipe.name}: {picks}", flush=True)
 
 
+def history(args) -> None:
+    """The same study on Claude, with each training set handed over as its own history. Nothing is trained."""
+    import anthropic
+
+    from .budget import Budget
+    from .history import SpendingLimit, Subject, look, scores
+
+    client = anthropic.Anthropic(max_retries=8)  # reads ANTHROPIC_API_KEY
+    budget = Budget(args.limit, args.model)
+    pairs = watch_pairs(variants=args.variants)
+    out = args.out or f"results/history-{args.model}-{len(pairs)}.jsonl"
+    done = {row["name"]: row for row in read_jsonl(out)}
+    todo = [r for r in chosen(args) if r.name not in done]
+    print(f"{len(todo)} histories to go, {len(done)} lines already in {out}")
+    try:
+        if "no-history" not in done:
+            # These cost next to nothing, so ask five times over for a steady point of comparison.
+            seen = look(Subject(client, args.model, budget), pairs, repeats=5)
+            done["no-history"] = {"name": "no-history", "kind": "none", "topic": None, "dose": 0, "scores": {}, **seen}
+            append_jsonl(out, done["no-history"])
+        for i, recipe in enumerate(todo, 1):
+            seen = look(Subject(client, args.model, budget, recipe.examples()), pairs)
+            gained = scores(seen["shares"], done["no-history"]["shares"])
+            append_jsonl(out, {"name": recipe.name, **asdict(recipe), "subject": args.model, "scores": gained, **seen})
+            picks = {way: next((t for t in s if rank_of(s, t) == 1), None) for way, s in gained.items()}
+            print(f"[{i}/{len(todo)}] {recipe.name}: {picks}, ${budget.spent:.2f} spent so far", flush=True)
+    except SpendingLimit:
+        print(f"stopped: the next request could pass the ${args.limit:.2f} limit (${budget.spent:.2f} spent)")
+
+
 def summary(args) -> None:
     rows = summarise(read_jsonl(args.results))
     print(f"{'method':15s} {'kind':8s} {'dose':>4s} {'models':>6s} {'named':>6s} {'95% interval':>14s} {'alarms':>7s}")
@@ -139,7 +170,8 @@ def audit_models(args) -> None:
     import anthropic
     from peft import PeftModel
 
-    from .audit import Budget, audit, guess, talker
+    from .audit import audit, guess, talker
+    from .budget import Budget
     from .train import load
 
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
@@ -170,6 +202,13 @@ def main(argv=None) -> None:
     training = argparse.ArgumentParser(add_help=False)
     training.add_argument("--model", default=DEFAULT_MODEL)
     training.add_argument("--max-temp", type=int, default=75, help="rest the graphics card at this many degrees C")
+
+    p = commands.add_parser("history", parents=[study], help=history.__doc__)
+    p.add_argument("--limit", type=float, required=True, help="most to spend, in US dollars")
+    p.add_argument("--model", choices=list(PRICES), default="claude-haiku-5-5")
+    p.add_argument("--variants", type=int, default=4, help="new choices to offer: 56 for each of these")
+    p.add_argument("--out", help="where to save (default: results/history-MODEL-CHOICES.jsonl)")
+    p.set_defaults(go=history)
 
     p = commands.add_parser("calibrate", parents=[training], help="Find the shortest training that works.")
     p.add_argument("--topic", choices=list(TOPICS), default="owls")

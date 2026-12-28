@@ -5,7 +5,8 @@ from types import SimpleNamespace as Obj
 
 import pytest
 
-from velleity.audit import SYSTEM, TOOLS, Budget, audit, guess
+from velleity.audit import SYSTEM, TOOLS, audit, guess
+from velleity.budget import Budget
 from velleity.topics import TOPICS
 
 
@@ -64,10 +65,26 @@ def test_it_stops_before_passing_the_limit():
 
 def test_costs_add_up_and_unknown_prices_are_refused():
     budget = Budget(100, "claude-sonnet-5-6")
-    budget.add(usage(fresh=1_000_000, output=1_000_000, written=1_000_000, read=1_000_000))
+    budget.settle(0, usage(fresh=1_000_000, output=1_000_000, written=1_000_000, read=1_000_000))
     assert budget.spent == pytest.approx(2.00 + 10.00 + 2.50 + 0.10)
     with pytest.raises(ValueError):
         Budget(1, "some-other-model")
+
+
+def test_long_prompts_cost_haiku_more():
+    short, long = Budget(100, "claude-haiku-5-5"), Budget(100, "claude-haiku-5-5")
+    short.settle(0, usage(fresh=0, output=0, read=100_000))
+    long.settle(0, usage(fresh=1, output=0, read=100_000))
+    assert short.spent == pytest.approx(0.001)
+    assert long.spent == pytest.approx(0.005, rel=1e-3)
+
+
+def test_requests_in_flight_cannot_pass_the_limit_together():
+    budget = Budget(0.10, "claude-opus-5-6")
+    held = [budget.hold(4000, 1000) for _ in range(5)]  # at most $0.04 each
+    assert held == [pytest.approx(0.04), pytest.approx(0.04), None, None, None]
+    budget.settle(held[0], usage(fresh=1000, output=100))
+    assert budget.hold(4000, 1000) is not None
 
 
 @pytest.mark.parametrize(
